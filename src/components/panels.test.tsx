@@ -9,6 +9,8 @@ vi.mock('@/app/native', () => ({
   ensureNotificationPermission: vi.fn(async () => true),
   setTrayTitle: vi.fn(async () => {}),
   onTrayAction: () => () => {},
+  onQuitRequested: () => () => {},
+  quitApp: vi.fn(async () => {}),
 }))
 
 import App from '@/App'

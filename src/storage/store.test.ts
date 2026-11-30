@@ -79,3 +79,28 @@ describe('quitting mid-block', () => {
     expect(reloaded).toEqual(d)
   })
 })
+
+describe('flush while a save is still writing', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  it('waits for the in-flight write before resolving', async () => {
+    let finish!: () => void
+    let done = false
+    const slow = {
+      read: async () => null,
+      backup: async () => {},
+      write: () => new Promise<void>((r) => { finish = () => { done = true; r() } }),
+    }
+    const saver = createSaver(slow)
+    saver.save(addTask(EMPTY_DATA, '2026-11-30', 'Half written'))
+    await vi.advanceTimersByTimeAsync(250) // debounced write starts and hangs
+    let flushed = false
+    const f = saver.flush().then(() => { flushed = true })
+    await Promise.resolve(); await Promise.resolve()
+    expect(flushed).toBe(false)
+    finish()
+    await f
+    expect(done && flushed).toBe(true)
+  })
+})

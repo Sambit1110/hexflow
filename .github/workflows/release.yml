@@ -30,7 +30,7 @@ jobs:
           cat > notes.md <<'EOF'
           Hexflow is a focus timer and daily planner. It works fully offline and keeps your data on your device.
 
-          **Download:** `Hexflow-mac.dmg` (Apple silicon and Intel), `Hexflow-windows-setup.exe`, `Hexflow-linux.AppImage`.
+          **Download:** `Hexflow-mac.dmg` (Apple silicon and Intel), `Hexflow-windows-setup.exe`, and for Linux `Hexflow-linux.deb` (Ubuntu and Debian, small) or `Hexflow-linux.AppImage` (any distribution).
 
           **First launch.** Hexflow is not code-signed yet, so your computer asks once:
           - **Mac:** "Apple could not verify…". Open System Settings → Privacy & Security → **Open Anyway** (one time).
@@ -42,26 +42,32 @@ jobs:
             gh release create "$GITHUB_REF_NAME" --draft --title "Hexflow v${VERSION} (Beta)" --notes-file notes.md
 
   build:
+    name: Build (${{ matrix.name }})
     needs: create-release
     strategy:
       fail-fast: false
       matrix:
         include:
-          - platform: macos-latest
+          - name: Mac
+            platform: macos-latest
             args: --target universal-apple-darwin --bundles dmg
             rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
             installer: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
             asset: Hexflow-mac.dmg
-          - platform: windows-latest
+          - name: Windows
+            platform: windows-latest
             args: --bundles nsis
             rust-targets: ''
             installer: src-tauri/target/release/bundle/nsis/*-setup.exe
             asset: Hexflow-windows-setup.exe
-          - platform: ubuntu-22.04
-            args: --bundles appimage
+          - name: Linux
+            platform: ubuntu-22.04
+            args: --bundles appimage,deb
             rust-targets: ''
             installer: src-tauri/target/release/bundle/appimage/*.AppImage
             asset: Hexflow-linux.AppImage
+            extra-installer: src-tauri/target/release/bundle/deb/*.deb
+            extra-asset: Hexflow-linux.deb
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
@@ -117,6 +123,18 @@ jobs:
           cp "${files[0]}" "out/${{ matrix.asset }}"
           ls -l out
           gh release upload "$GITHUB_REF_NAME" "out/${{ matrix.asset }}" --clobber
+
+      - name: Upload ${{ matrix.extra-asset }}
+        if: matrix.extra-asset != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=( ${{ matrix.extra-installer }} )
+          if [ "${#files[@]}" -ne 1 ] || [ ! -f "${files[0]}" ]; then
+            echo "Expected exactly one installer, found: ${files[*]}"; exit 1
+          fi
+          cp "${files[0]}" "out/${{ matrix.extra-asset }}"
+          gh release upload "$GITHUB_REF_NAME" "out/${{ matrix.extra-asset }}" --clobber
 
   publish:
     needs: build

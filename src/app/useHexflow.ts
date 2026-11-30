@@ -9,7 +9,7 @@ import {
   type Phase, type TimerState,
 } from '@/domain/timer'
 import { createSaver, loadData, type StorageAdapter } from '@/storage/store'
-import { ensureNotificationPermission, notify, onTrayAction, setTrayTitle } from './native'
+import { ensureNotificationPermission, notify, onQuitRequested, onTrayAction, quitApp, setTrayTitle } from './native'
 import { playChime } from './chime'
 
 export function formatClock(ms: number): string {
@@ -91,10 +91,16 @@ export function useHexflow(adapter: StorageAdapter, clock: () => number = Date.n
   const remainingMs = remaining(timer, now)
   const today = dayKey(new Date(now))
 
-  // menu bar / tray countdown
+  // menu bar / tray countdown: only cross the IPC bridge when the visible text changes
+  const trayText = timer.status === 'running' ? formatClock(remainingMs) : ''
   useEffect(() => {
-    void setTrayTitle(timer.status === 'running' ? formatClock(remainingMs) : '')
-  }, [timer.status, remainingMs])
+    void setTrayTitle(trayText)
+  }, [trayText])
+
+  // quitting from the tray or Cmd+Q: write the last edits before the app exits
+  useEffect(() => onQuitRequested(async () => {
+    try { await saver.flush() } finally { await quitApp() }
+  }), [saver])
 
   const toggle = useCallback(() => {
     const t = timerRef.current

@@ -56,12 +56,18 @@ function serialize(d: AppData): string {
 export function createSaver(a: StorageAdapter, delayMs = 250): { save(d: AppData): void; flush(): Promise<void> } {
   let pending: AppData | null = null
   let timer: ReturnType<typeof setTimeout> | null = null
-  const write = async () => {
+  let inflight: Promise<void> = Promise.resolve()
+  // Writes run one after another, and flush() waits for any write already under way,
+  // so quitting never cuts a write in half.
+  const write = (): Promise<void> => {
     if (timer) { clearTimeout(timer); timer = null }
-    if (!pending) return
-    const text = serialize(pending)
-    pending = null
-    try { await a.write(text) } catch { /* the next change retries */ }
+    inflight = inflight.then(async () => {
+      if (!pending) return
+      const text = serialize(pending)
+      pending = null
+      try { await a.write(text) } catch { /* the next change retries */ }
+    })
+    return inflight
   }
   return {
     save(d) {

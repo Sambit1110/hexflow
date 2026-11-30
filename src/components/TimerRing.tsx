@@ -13,7 +13,8 @@ export function TimerRing({ remainingMs, totalMs, phase, status, taskTitle, fini
 }) {
   const r = 120
   const c = 2 * Math.PI * r
-  const progress = totalMs > 0 ? 1 - remainingMs / totalMs : 0
+  // Clamp: a paused block can hold more time than a newly shortened setting.
+  const progress = totalMs > 0 ? Math.min(1, Math.max(0, 1 - remainingMs / totalMs)) : 0
   const onBreak = phase !== 'focus'
   return (
     <div className="relative grid aspect-square w-[min(100%,340px)] place-items-center">

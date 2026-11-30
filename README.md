@@ -13,13 +13,14 @@ Get the latest version for Mac, Windows or Linux from **[hextrove.pages.dev](htt
 |---|---|
 | Mac (Apple silicon and Intel) | [Hexflow-mac.dmg](https://github.com/Sambit1110/hexflow/releases/latest/download/Hexflow-mac.dmg) |
 | Windows 10 and 11 | [Hexflow-windows-setup.exe](https://github.com/Sambit1110/hexflow/releases/latest/download/Hexflow-windows-setup.exe) |
-| Linux | [Hexflow-linux.AppImage](https://github.com/Sambit1110/hexflow/releases/latest/download/Hexflow-linux.AppImage) |
+| Linux: Ubuntu, Debian (small) | [Hexflow-linux.deb](https://github.com/Sambit1110/hexflow/releases/latest/download/Hexflow-linux.deb) |
+| Linux: any distribution | [Hexflow-linux.AppImage](https://github.com/Sambit1110/hexflow/releases/latest/download/Hexflow-linux.AppImage) |
 
 **First launch.** Hexflow is in beta and not code-signed yet, so your computer asks once:
 
 - **Mac:** "Apple could not verify…". Open System Settings → Privacy & Security → **Open Anyway**.
 - **Windows:** "Windows protected your PC". Click **More info** → **Run anyway**.
-- **Linux:** make the file executable (`chmod +x Hexflow-linux.AppImage`), then open it.
+- **Linux:** install the `.deb` with `sudo apt install ./Hexflow-linux.deb`, or make the AppImage executable (`chmod +x Hexflow-linux.AppImage`) and open it.
 
 ## What it does
 
