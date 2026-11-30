@@ -11,6 +11,9 @@ import { TimerRing } from '@/components/TimerRing'
 import { TimerControls } from '@/components/TimerControls'
 import { TaskList } from '@/components/TaskList'
 import { CarryOverPrompt } from '@/components/CarryOverPrompt'
+import { SlideOver } from '@/components/SlideOver'
+import { ProgressPanel } from '@/components/ProgressPanel'
+import { SettingsPanel } from '@/components/SettingsPanel'
 
 export type Panel = 'progress' | 'settings' | null
 
@@ -88,7 +91,7 @@ export default function App({ adapter }: { adapter?: StorageAdapter }) {
           <p className="ui text-[var(--muted)] tnum">Block {blockInCycle} of {data.settings.timer.longEvery} · {minutesToday} min today</p>
         </section>
 
-        <section aria-label="Today" className="relative flex min-h-0 flex-col p-6">
+        <section aria-label="Today" className="relative flex min-h-0 flex-col overflow-hidden p-6">
           <h2 className="mb-4 font-display text-2xl">Today, {dateLabel(today)}</h2>
           <CarryOverPrompt count={carry.length} onAccept={() => hx.resolveCarryOver(true)} onDismiss={() => hx.resolveCarryOver(false)} />
           <TaskList
@@ -103,6 +106,12 @@ export default function App({ adapter }: { adapter?: StorageAdapter }) {
             onBlocks={(t, n) => hx.updateTask(t.id, { blocks: n })}
           />
           <p className="ui mt-3 text-[var(--muted)] tnum">{tasks.length} {tasks.length === 1 ? 'task' : 'tasks'} · {doneCount} done</p>
+          <SlideOver open={panel === 'progress'} title="Progress" onClose={() => setPanel(null)}>
+            <ProgressPanel data={data} today={today} />
+          </SlideOver>
+          <SlideOver open={panel === 'settings'} title="Settings" onClose={() => setPanel(null)}>
+            <SettingsPanel settings={data.settings} onChange={hx.updateSettings} />
+          </SlideOver>
         </section>
       </main>
     </div>
