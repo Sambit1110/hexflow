@@ -6,13 +6,14 @@ vi.mock('@/app/chime', () => ({ playChime: vi.fn() }))
 vi.mock('@/app/native', () => ({
   isTauri: () => false,
   notify: vi.fn(async () => {}),
+  ensureNotificationPermission: vi.fn(async () => true),
   setTrayTitle: vi.fn(async () => {}),
   onTrayAction: () => () => {},
 }))
 
 import App from '@/App'
 import { playChime } from '@/app/chime'
-import { notify } from '@/app/native'
+import { ensureNotificationPermission, notify } from '@/app/native'
 import { memoryAdapter } from '@/storage/store'
 import { EMPTY_DATA, type AppData } from '@/domain/plan'
 
@@ -45,6 +46,7 @@ describe('Progress and settings panels', () => {
     vi.setSystemTime(new Date(2026, 10, 30, 9, 0))
     vi.mocked(playChime).mockClear()
     vi.mocked(notify).mockClear()
+    vi.mocked(ensureNotificationPermission).mockClear()
   })
   afterEach(() => vi.useRealTimers())
 
@@ -127,6 +129,23 @@ describe('Progress and settings panels', () => {
     await user.keyboard('{Escape}')
     await runOneFocusBlock(user)
     expect(notify).not.toHaveBeenCalled()
+  })
+
+  it('asks for notification permission when the timer first starts, not when the block ends', async () => {
+    const { user } = setup()
+    await screen.findByRole('textbox', { name: /add a task/i })
+    expect(ensureNotificationPermission).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Start' }))
+    expect(ensureNotificationPermission).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not ask for notification permission when notifications are off', async () => {
+    const { user } = setup()
+    const panel = await openSettings(user)
+    await user.click(within(panel).getByRole('checkbox', { name: /notifications/i }))
+    await user.keyboard('{Escape}')
+    await user.click(screen.getByRole('button', { name: 'Start' }))
+    expect(ensureNotificationPermission).not.toHaveBeenCalled()
   })
 
   it('Cmd/Ctrl + , opens settings and Esc closes it', async () => {

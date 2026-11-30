@@ -9,15 +9,26 @@ export function isTauri(): boolean {
 
 let permission: boolean | null = null
 
+/** Asks the OS once. Called when a block starts, so the prompt never eats the first "block done" alert. */
+export async function ensureNotificationPermission(): Promise<boolean> {
+  if (!isTauri()) return false
+  if (permission !== null) return permission
+  try {
+    const n = await import('@tauri-apps/plugin-notification')
+    permission = await n.isPermissionGranted()
+    if (!permission) permission = (await n.requestPermission()) === 'granted'
+  } catch {
+    permission = false
+  }
+  return permission
+}
+
 export async function notify(title: string, body: string): Promise<void> {
   if (!isTauri()) return
   try {
+    if (!(await ensureNotificationPermission())) return
     const n = await import('@tauri-apps/plugin-notification')
-    if (permission === null) {
-      permission = await n.isPermissionGranted()
-      if (!permission) permission = (await n.requestPermission()) === 'granted'
-    }
-    if (permission) n.sendNotification({ title, body })
+    n.sendNotification({ title, body })
   } catch {
     /* notifications are a nice-to-have; never break the timer */
   }

@@ -9,7 +9,7 @@ import {
   type Phase, type TimerState,
 } from '@/domain/timer'
 import { createSaver, loadData, type StorageAdapter } from '@/storage/store'
-import { notify, onTrayAction, setTrayTitle } from './native'
+import { ensureNotificationPermission, notify, onTrayAction, setTrayTitle } from './native'
 import { playChime } from './chime'
 
 export function formatClock(ms: number): string {
@@ -100,6 +100,7 @@ export function useHexflow(adapter: StorageAdapter, clock: () => number = Date.n
     const t = timerRef.current
     const n = clock()
     setLastFinished(null)
+    if (t.status !== 'running' && dataRef.current.settings.notifications) void ensureNotificationPermission()
     commitTimer(t.status === 'running' ? pause(t, n) : start(t, n))
   }, [clock, commitTimer])
 
