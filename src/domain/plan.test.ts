@@ -33,6 +33,8 @@ describe('settings defaults', () => {
     expect(DEFAULT_SETTINGS).toEqual({
       timer: { focusMin: 25, shortMin: 5, longMin: 15, longEvery: 4 },
       autoStart: false, sound: true, notifications: true, theme: 'system',
+      distractions: ['YouTube', 'Instagram', 'Facebook', 'X', 'Reddit', 'Netflix', 'JioHotstar', 'Prime Video'],
+      focusMode: true, subjects: [], currentSubject: null,
     })
     expect(EMPTY_DATA.settings).toEqual(DEFAULT_SETTINGS)
   })

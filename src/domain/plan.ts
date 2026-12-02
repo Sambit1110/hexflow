@@ -14,6 +14,8 @@ export interface DayLog {
   date: string
   focusMinutes: number
   blocks: number
+  /** Focus minutes per study subject. */
+  subjects?: Record<string, number>
 }
 
 export interface AppData {
@@ -95,11 +97,13 @@ export function carryOver(data: AppData, today: string, accept: boolean): AppDat
   return next
 }
 
-export function recordFocus(data: AppData, date: string, minutes: number, taskId: string | null): AppData {
+export function recordFocus(data: AppData, date: string, minutes: number, taskId: string | null, subject: string | null = null): AppData {
   const existing = data.history.find((h) => h.date === date)
+  const withSubject = (subjects: Record<string, number> | undefined) =>
+    subject ? { subjects: { ...(subjects ?? {}), [subject]: (subjects?.[subject] ?? 0) + minutes } } : subjects ? { subjects } : {}
   const history = existing
-    ? data.history.map((h) => (h.date === date ? { ...h, focusMinutes: h.focusMinutes + minutes, blocks: h.blocks + 1 } : h))
-    : [...data.history, { date, focusMinutes: minutes, blocks: 1 }].sort((a, b) => a.date.localeCompare(b.date))
+    ? data.history.map((h) => (h.date === date ? { ...h, focusMinutes: h.focusMinutes + minutes, blocks: h.blocks + 1, ...withSubject(h.subjects) } : h))
+    : [...data.history, { date, focusMinutes: minutes, blocks: 1, ...withSubject(undefined) }].sort((a, b) => a.date.localeCompare(b.date))
   let next: AppData = { ...data, history }
   if (taskId) {
     const dateWithTask = Object.keys(next.tasksByDate).find((d) => next.tasksByDate[d].some((t) => t.id === taskId))

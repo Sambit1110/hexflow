@@ -25,3 +25,12 @@ export function trimHistory(history: DayLog[], today: string, keepDays = 365): D
   const cutoff = addDays(today, -keepDays)
   return history.filter((h) => h.date > cutoff)
 }
+
+/** Focus minutes per subject over the last `n` days, biggest first. */
+export function subjectTotals(history: DayLog[], today: string, n = 7): [string, number][] {
+  const totals = new Map<string, number>()
+  for (const d of lastNDays(history, today, n)) {
+    for (const [s, m] of Object.entries(d.subjects ?? {})) totals.set(s, (totals.get(s) ?? 0) + m)
+  }
+  return [...totals].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+}
