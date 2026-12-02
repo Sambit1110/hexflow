@@ -35,7 +35,14 @@
       "icons/icon.ico"
     ],
     "publisher": "Hextrove",
-    "copyright": "\u00a9 2026 Hextrove",
-    "shortDescription": "Know where your day went, without being spied on"
+    "copyright": "© 2026 Hextrove",
+    "shortDescription": "Know where your day went, without being spied on",
+    "linux": {
+      "deb": {
+        "depends": [
+          "libxss1"
+        ]
+      }
+    }
   }
 }
