@@ -76,7 +76,7 @@ export function useHexflow(adapter: StorageAdapter, clock: () => number = Date.n
       const d = dataRef.current
       const r = tick(timerRef.current, n, d.settings.timer, d.settings.autoStart)
       if (r.finished) {
-        if (r.finished === 'focus') commit((x) => recordFocus(x, dayKey(new Date(n)), x.settings.timer.focusMin, timerRef.current.taskId))
+        if (r.finished === 'focus') commit((x) => recordFocus(x, dayKey(new Date(n)), x.settings.timer.focusMin, timerRef.current.taskId, x.settings.currentSubject))
         const [title, body] = FINISH_COPY[r.finished](d.settings, r.state.phase)
         if (d.settings.notifications) void notify(title, body)
         if (d.settings.sound) playChime()

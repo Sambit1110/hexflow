@@ -63,8 +63,8 @@ describe('Progress and settings panels', () => {
     }
     const { user } = setup(data)
     await screen.findByRole('textbox', { name: /add a task/i })
-    await user.click(screen.getByRole('button', { name: 'Progress' }))
-    const panel = await screen.findByRole('dialog', { name: 'Progress' })
+    await user.click(screen.getByRole('button', { name: 'Week' }))
+    const panel = await screen.findByRole('dialog', { name: 'Week' })
     expect(within(panel).getByText('50 min')).toBeInTheDocument()
     const chart = within(panel).getByRole('img', { name: /last 7 days/i })
     expect(within(chart).getAllByRole('listitem')).toHaveLength(7)
@@ -78,8 +78,8 @@ describe('Progress and settings panels', () => {
     const data: AppData = { ...EMPTY_DATA, history: [{ date: '2026-11-20', focusMinutes: 25, blocks: 1 }] }
     const { user } = setup(data)
     await screen.findByRole('textbox', { name: /add a task/i })
-    await user.click(screen.getByRole('button', { name: 'Progress' }))
-    const panel = await screen.findByRole('dialog', { name: 'Progress' })
+    await user.click(screen.getByRole('button', { name: 'Week' }))
+    const panel = await screen.findByRole('dialog', { name: 'Week' })
     expect(panel).not.toHaveTextContent(/lost|broke/i)
   })
 

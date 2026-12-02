@@ -1,4 +1,6 @@
 import { useEffect, useId, useState } from 'react'
+import { X } from 'lucide-react'
+import type { ActivitySource } from '@/app/activitySource'
 import type { Settings, Theme } from '@/domain/settings'
 import type { TimerSettings } from '@/domain/timer'
 
@@ -11,10 +13,72 @@ export const LIMITS: Record<keyof TimerSettings, [number, number]> = {
 
 const clamp = (n: number, [lo, hi]: [number, number]) => Math.min(hi, Math.max(lo, Math.round(n)))
 
-export function SettingsPanel({ settings, onChange }: { settings: Settings; onChange(p: Partial<Settings>): void }) {
+export function SettingsPanel({ settings, onChange, activity }: { settings: Settings; onChange(p: Partial<Settings>): void; activity: ActivitySource }) {
   const setTimer = (k: keyof TimerSettings, v: number) => onChange({ timer: { ...settings.timer, [k]: v } })
+  const [login, setLogin] = useState<boolean | null>(null)
+  const [tracking, setTracking] = useState<boolean | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleted, setDeleted] = useState(false)
+  const [draft, setDraft] = useState('')
+  useEffect(() => {
+    activity.startAtLogin().then(setLogin, () => setLogin(null))
+    activity.status().then((s) => setTracking(s.platformOk ? s.enabled : null), () => setTracking(null))
+  }, [activity])
+  const addDistraction = () => {
+    const name = draft.trim().slice(0, 40)
+    if (name && !settings.distractions.some((d) => d.toLowerCase() === name.toLowerCase())) onChange({ distractions: [...settings.distractions, name] })
+    setDraft('')
+  }
   return (
     <div className="flex flex-col gap-8">
+      <section>
+        <h3 className="ui mb-3 text-[var(--muted)]">Focus mode</h3>
+        <div className="divide-y divide-[var(--rule)] rounded-2xl border border-[var(--rule)]">
+          <Toggle label="Nudge me back to work" hint="During a focus block, Hexflow comes forward if a distraction is open." checked={settings.focusMode} onChange={(v) => onChange({ focusMode: v })} />
+        </div>
+        <p className="mb-2 mt-4 text-sm">Distractions</p>
+        <ul aria-label="Distractions" className="flex flex-wrap gap-1.5">
+          {settings.distractions.map((d) => (
+            <li key={d} className="inline-flex items-center gap-1 rounded-full border border-[var(--rule)] py-1 pl-3 pr-1 text-sm">
+              {d}
+              <button type="button" aria-label={`Remove ${d}`} onClick={() => onChange({ distractions: settings.distractions.filter((x) => x !== d) })}
+                className="grid size-5 place-items-center rounded-full text-[var(--muted)] hover:text-[var(--fg)]"><X className="size-3" aria-hidden /></button>
+            </li>
+          ))}
+        </ul>
+        <input aria-label="Add a distraction" value={draft} maxLength={40} placeholder="Add an app or website, then press Enter"
+          onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addDistraction() } }}
+          className="mt-3 h-10 w-full rounded-xl border border-[var(--rule)] bg-[var(--surface)] px-3 text-sm outline-none focus:border-[var(--color-teal)]" />
+        <p className="mt-2 text-xs text-[var(--muted)]">Use the names shown in Timeline, like YouTube or Instagram.</p>
+      </section>
+
+      <section>
+        <h3 className="ui mb-3 text-[var(--muted)]">Tracking</h3>
+        <div className="divide-y divide-[var(--rule)] rounded-2xl border border-[var(--rule)]">
+          {tracking !== null && (
+            <Toggle label="Track where my time goes" hint="Notes app and website names only. Stays on this computer." checked={tracking}
+              onChange={async (v) => { await activity.setEnabled(v); setTracking(v) }} />
+          )}
+          {login !== null && (
+            <Toggle label="Start when the computer starts" hint="Opens quietly in the menu bar or tray." checked={login}
+              onChange={async (v) => { await activity.setStartAtLogin(v); setLogin(v) }} />
+          )}
+        </div>
+        <div className="mt-3">
+          {deleted ? (
+            <p className="text-sm text-[var(--muted)]">Your activity history was deleted.</p>
+          ) : confirmDelete ? (
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span>Delete all tracked activity? This can’t be undone.</span>
+              <button type="button" onClick={async () => { await activity.clear(); setDeleted(true); setConfirmDelete(false) }} className="ui rounded-full bg-[#c4563f] px-4 py-2 text-white">Delete</button>
+              <button type="button" onClick={() => setConfirmDelete(false)} className="ui rounded-full border border-[var(--rule)] px-4 py-2">Keep it</button>
+            </div>
+          ) : (
+            <button type="button" onClick={() => setConfirmDelete(true)} className="ui rounded-full border border-[var(--rule)] px-4 py-2 text-[var(--muted)] hover:text-[var(--fg)]">Delete my activity history</button>
+          )}
+        </div>
+      </section>
+
       <section>
         <h3 className="ui mb-3 text-[var(--muted)]">Timer</h3>
         <div className="divide-y divide-[var(--rule)] rounded-2xl border border-[var(--rule)]">
@@ -60,7 +124,7 @@ export function SettingsPanel({ settings, onChange }: { settings: Settings; onCh
       </section>
 
       <p className="text-xs leading-relaxed text-[var(--muted)]">
-        Hexflow keeps everything on this device. It never connects to the internet.
+        Hexflow keeps everything on this device, including tracked activity. It never connects to the internet.
       </p>
     </div>
   )
@@ -98,7 +162,7 @@ function NumberRow({ label, unit, value, limits, onCommit }: {
   )
 }
 
-function Toggle({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange(v: boolean): void }) {
+function Toggle({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange(v: boolean): void | Promise<void> }) {
   const id = useId()
   return (
     <div className="flex items-center justify-between gap-4 px-4 py-3">
