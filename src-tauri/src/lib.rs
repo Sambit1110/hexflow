@@ -1,4 +1,5 @@
 mod activity;
+mod tracker;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -28,12 +29,87 @@ fn set_tray_title(app: AppHandle, title: String) {
     }
 }
 
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct TrackingStatus { enabled: bool, platform_ok: bool, titles_ok: bool }
+
+#[tauri::command]
+fn tracking_get(t: tauri::State<tracker::Tracker>) -> TrackingStatus {
+    TrackingStatus { enabled: t.enabled(), platform_ok: tracker::platform_ok(), titles_ok: tracker::titles_ok() }
+}
+
+#[tauri::command]
+fn tracking_set(t: tauri::State<tracker::Tracker>, enabled: bool) -> Result<(), String> {
+    t.set_enabled(enabled)
+}
+
+/// The window asks to know what's in front during focus blocks, even with tracking off.
+#[tauri::command]
+fn focus_watch(t: tauri::State<tracker::Tracker>, on: bool) {
+    t.set_watching(on);
+}
+
+#[tauri::command]
+fn activity_days(t: tauri::State<tracker::Tracker>, from: String, to: String) -> Vec<activity::DayLog> {
+    t.days(&from, &to)
+}
+
+#[tauri::command]
+fn activity_clear(t: tauri::State<tracker::Tracker>) -> Result<(), String> {
+    t.clear()
+}
+
+#[tauri::command]
+fn screen_permission_request() -> bool {
+    tracker::request_titles()
+}
+
+/// Brings Hexflow in front of a distracting app for the focus nudge.
+#[tauri::command]
+fn nudge_show(app: AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.show();
+        let _ = w.unminimize();
+        let _ = w.set_always_on_top(true);
+        let _ = w.set_focus();
+    }
+}
+
+/// "Back to work": the window steps aside again.
+#[tauri::command]
+fn nudge_hide(app: AppHandle, hide: bool) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.set_always_on_top(false);
+        if hide {
+            let _ = w.hide();
+        }
+    }
+}
+
+/// Saves the weekly image in Pictures (or Downloads) without overwriting anything, and shows it.
+#[tauri::command]
+fn save_image(request: tauri::ipc::Request<'_>) -> Result<String, String> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else { return Err("expected image bytes".into()) };
+    let stem = request.headers().get("x-name").and_then(|v| v.to_str().ok()).unwrap_or("Hexflow week").replace(['/', '\\', ':'], "-");
+    let dir = dirs::picture_dir().or_else(dirs::download_dir).or_else(dirs::home_dir).ok_or("no folder to save in")?;
+    let path = (1..).map(|n| dir.join(if n == 1 { format!("{stem}.png") } else { format!("{stem} {n}.png") })).find(|p| !p.exists()).unwrap();
+    std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
+    #[cfg(target_os = "macos")]
+    let _ = std::process::Command::new("open").arg("-R").arg(&path).spawn();
+    #[cfg(target_os = "windows")]
+    let _ = std::process::Command::new("explorer").arg(format!("/select,{}", path.display())).spawn();
+    #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
+    let _ = std::process::Command::new("xdg-open").arg(&dir).spawn();
+    Ok(path.to_string_lossy().into_owned())
+}
+
 /// Set once the app has decided to exit, so the final `exit` isn't intercepted again.
 static QUITTING: AtomicBool = AtomicBool::new(false);
 
 /// Called by the window after it has saved its last changes.
 #[tauri::command]
 fn quit_app(app: AppHandle) {
+    app.state::<tracker::Tracker>().save();
     QUITTING.store(true, Ordering::SeqCst);
     app.exit(0);
 }
@@ -48,6 +124,7 @@ fn request_quit(app: &AppHandle) {
     let handle = app.clone();
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_secs(2));
+        handle.state::<tracker::Tracker>().save();
         QUITTING.store(true, Ordering::SeqCst);
         handle.exit(0);
     });
@@ -66,7 +143,11 @@ pub fn run() {
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_notification::init())
-        .invoke_handler(tauri::generate_handler![set_tray_title, quit_app]);
+        .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--hidden"])))
+        .invoke_handler(tauri::generate_handler![
+            set_tray_title, quit_app, tracking_get, tracking_set, focus_watch, activity_days, activity_clear,
+            screen_permission_request, nudge_show, nudge_hide, save_image,
+        ]);
 
     // macOS app menu. The stock Quit item ends the process without warning the window,
     // so ⌘Q here is our own item that saves first. Edit keeps copy/paste in text fields.
@@ -106,6 +187,22 @@ pub fn run() {
 
     let app = builder
         .setup(|app| {
+            // the tracker samples in the background, even while the window is hidden
+            let dir = app.path().app_data_dir()?;
+            app.manage(tracker::Tracker::new(dir));
+            let handle = app.handle().clone();
+            std::thread::spawn(move || loop {
+                std::thread::sleep(tracker::SAMPLE);
+                if let Some(fg) = handle.state::<tracker::Tracker>().sample() {
+                    let _ = handle.emit("foreground", fg);
+                }
+            });
+            // started at login: stay in the tray instead of opening the window
+            if std::env::args().any(|a| a == "--hidden") {
+                if let Some(w) = app.get_webview_window("main") {
+                    let _ = w.hide();
+                }
+            }
             let toggle = MenuItem::with_id(app, "toggle", "Start / Pause", true, None::<&str>)?;
             let skip = MenuItem::with_id(app, "skip", "Skip", true, None::<&str>)?;
             let show = MenuItem::with_id(app, "show", "Show Hexflow", true, None::<&str>)?;
