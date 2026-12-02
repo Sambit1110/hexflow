@@ -28,7 +28,9 @@ jobs:
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           cat > notes.md <<'EOF'
-          Hexflow is a focus timer and daily planner. It works fully offline and keeps your data on your device.
+          Hexflow shows where your day went, without spying on you: an automatic timeline of the apps and websites you use, a focus timer that nudges you back from distractions, a study tracker with subjects and streaks, and a weekly report you can share. Fully offline: everything stays on your computer.
+
+          **Website names on Mac** need the one-time Screen Recording permission (Hexflow only reads window titles). On Linux, automatic tracking needs an X11 session.
 
           **Download:** `Hexflow-mac.dmg` (Apple silicon and Intel), `Hexflow-windows-setup.exe`, and for Linux `Hexflow-linux.deb` (Ubuntu and Debian, small) or `Hexflow-linux.AppImage` (any distribution).
 

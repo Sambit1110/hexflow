@@ -1,9 +1,9 @@
 # Hexflow
 
-**Focus timer and daily planner by [Hextrove](https://hextrove.pages.dev).**
-Plan the day in two minutes, then work in calm, timed blocks.
+**Know where your day went, without being spied on. By [Hextrove](https://hextrove.pages.dev).**
+An automatic timeline of your apps and websites, a focus timer that nudges you back from distractions, and a study tracker with subjects and streaks.
 
-Hexflow runs entirely on your computer. No account, no internet connection, no tracking.
+Hexflow runs entirely on your computer. No account, no internet connection, nothing uploaded. Tracking is off until you turn it on.
 
 ## Download
 
@@ -24,11 +24,14 @@ Get the latest version for Mac, Windows or Linux from **[hextrove.pages.dev](htt
 
 ## What it does
 
+- **Where your day went.** Turn on tracking and Hexflow notes which app, and for browsers which website, is in front while you're active. The Timeline shows today (or any day) ranked by time, with time on distractions. Only app and website names are saved: never page contents, keystrokes or screenshots. History is kept 90 days and can be deleted any time.
+- **Focus mode.** During a focus block, opening a distraction (YouTube and Instagram by default; you choose) brings Hexflow forward with a one-click "Back to work" or "Give me 5 minutes".
+- **Study tracker.** Pick a subject under the timer; the Week view shows hours per subject, your streak, the apps you used most, and a shareable image of your week.
+- **Platforms.** Windows: everything works. Mac: website names need the one-time Screen Recording permission (app names work without it). Linux: automatic tracking needs an X11 session; everything else works everywhere.
 - **Today's plan.** Add tasks, give each a number of focus blocks, drag to reorder. Unfinished tasks can carry over to the next day.
 - **Focus timer.** 25 minute blocks, 5 minute breaks and a longer break every 4 blocks. All adjustable.
-- **Stays out of the way.** The countdown lives in the menu bar or tray. Closing the window keeps the timer running.
+- **Stays out of the way.** The countdown lives in the menu bar or tray. Closing the window keeps the timer (and tracking) running. It can start with your computer.
 - **Gentle alerts.** A soft chime and a system notification when a block ends. Both can be turned off.
-- **Progress.** Minutes focused today, the last 7 days, and your streak.
 - **Keyboard first.** Space start or pause · N new task · S skip · ⌘, or Ctrl+, settings · Esc close.
 
 Your data is one JSON file in your app data folder. If it ever gets corrupted, Hexflow keeps a backup and starts fresh.
